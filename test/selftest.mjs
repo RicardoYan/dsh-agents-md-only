@@ -16,10 +16,8 @@ if (!PACKAGES || !fs.existsSync(PACKAGES)) {
 const anchor = pathToFileURL(path.join(PACKAGES, '__anchor__.js')).href;
 registerHooks({
   resolve(specifier, context, next) {
-    try { return next(specifier, context); } catch (error) {
-      if (/^[@a-z]/i.test(specifier) && !specifier.startsWith('node:')) return next(specifier, { ...context, parentURL: anchor });
-      throw error;
-    }
+    // Test the installed Host, even when development copies are present locally.
+    return next(specifier, specifier.startsWith('@deepseek-ai/') ? { ...context, parentURL: anchor } : context);
   },
 });
 
@@ -42,6 +40,13 @@ const resolvedConfig = (fiber) => fiber?.effectiveConfig ?? fiber?.config;
 const lists = (c) => [c?.instructionFileCandidates, c?.localInstructionFileCandidates];
 const ONLY = [['AGENTS.md'], ['AGENTS.local.md']];
 
+// Plugin Manager reads the package's exported locale dictionaries.
+for (const lang of ['zh', 'en']) {
+  const { default: { meta } } = await import(`dsh-agents-md-only/locale/${lang}.json`, { with: { type: 'json' } });
+  check(`locale ${lang}: title`, meta.title.includes('AGENTS.md') && /\p{Script=Han}/u.test(meta.title) === (lang === 'zh'), true);
+  check(`locale ${lang}: description`, meta.description.includes('AGENTS.local.md') && /\p{Script=Han}/u.test(meta.description) === (lang === 'zh'), true);
+}
+
 // ---------------------------------------------------------------- rewriteConfig
 {
   check('rewrite: defaults', lists(rewriteConfig({ maxBytes: 1 })), ONLY);
@@ -61,7 +66,7 @@ const ONLY = [['AGENTS.md'], ['AGENTS.local.md']];
   fs.mkdirSync(path.join(repo, '.git'), { recursive: true });
   fs.mkdirSync(home, { recursive: true });
   for (const [f, s] of [['AGENTS.md', 'a'], ['CLAUDE.md', 'c'], ['AGENTS.local.md', 'al'], ['CLAUDE.local.md', 'cl']]) fs.writeFileSync(path.join(repo, f), s);
-  const found = async (cfg) => (await instructions.discoverBaselineInstructionFiles({ cwd: repo, dshHome: home, ...cfg })).map((f) => f.displayPath);
+  const found = async (cfg) => (await instructions.discoverBaselineInstructionFiles({ cwd: repo, dshHome: home, agentsHome: path.join(tmp, 'agents'), ...cfg })).map((f) => f.displayPath);
   check('discover: official default reads CLAUDE', await found({}), ['AGENTS.md', 'CLAUDE.md', 'AGENTS.local.md', 'CLAUDE.local.md']);
   check('discover: rewritten reads AGENTS only', await found(rewriteConfig({ maxBytes: 1 })), ['AGENTS.md', 'AGENTS.local.md']);
   fs.rmSync(tmp, { recursive: true, force: true });

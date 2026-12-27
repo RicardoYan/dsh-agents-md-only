@@ -6,13 +6,13 @@ DSH 默认四个都读。Web / 桌面版的内置预设各自带一份指令加�
 
 ## 安装
 
-适用于 DSH `>=0.3.0-rc.5 <0.4.0-0`；在 `0.3.0-rc.5` 上验证。
+`0.2.9` 适用于 DSH `>=0.4.0-rc.1 <0.5.0-0`，在 `0.4.0-rc.1` 上验证。安装已发布版本：
 
 ```sh
-dsh plugin --profile desktop add github:RicardoYan/dsh-agents-md-only#v0.2.8
+dsh plugin --profile desktop add "github:RicardoYan/dsh-agents-md-only#v0.2.9"
 ```
 
-Web 端把 `desktop` 换成你的 profile 名（一般是 `web`）。装完重启 DSH。
+Web 端把 `desktop` 换成你的 profile 名（一般是 `web`）。装完重启 DSH。仍使用 DSH `0.3.0-rc.5` 的用户可继续安装已发布的 `github:RicardoYan/dsh-agents-md-only#v0.2.8`。
 
 卸载：`dsh plugin --profile desktop remove dsh-agents-md-only`
 
